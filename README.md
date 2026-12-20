@@ -37,5 +37,3 @@ See the [DocC documentation](https://lynns-lab.github.io/NavigationStackControll
 ## Example app
 
 Open `NavigationStackController.xcworkspace` and run the **MiniApp** scheme on an iPhone / iPad Simulator or on My Mac. The example uses native UIKit and AppKit application lifecycles.
-
-For local documentation builds and regression tests, see [Contributing](CONTRIBUTING.md).
