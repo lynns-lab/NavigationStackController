@@ -16,7 +16,7 @@ Run UIKit tests with an installed Simulator:
 ./Tools/test-package.sh 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-The script creates a temporary standalone package context because the example workspace's dependency scheme does not expose the package test action.
+The script passes the package root to Xcode so its test action is available alongside the example workspace.
 
 The separate consumer fixture imports the public library product:
 
