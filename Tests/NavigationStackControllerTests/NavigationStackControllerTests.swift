@@ -150,11 +150,11 @@ import Testing
     navigationController.pushViewController(firstViewController, animated: false)
     navigationController.pushViewController(secondViewController, animated: false)
 
-    #expect(navigationController.goBack(animated: true) === secondViewController)
-    #expect(navigationController.topViewController === firstViewController)
-    #expect(navigationController.visibleViewController === secondViewController)
-
-    try await waitForTopViewControllerToBecomeVisible(navigationController)
+    try await waitForNavigationCompletion(navigationController) {
+        #expect(navigationController.goBack(animated: true) === secondViewController)
+        #expect(navigationController.topViewController === firstViewController)
+        #expect(navigationController.visibleViewController === secondViewController)
+    }
 
     #expect(navigationController.topViewController === firstViewController)
     #expect(navigationController.visibleViewController === firstViewController)
@@ -170,13 +170,13 @@ import Testing
     navigationController.view.frame = NSRect(x: 0, y: 0, width: 300, height: 80)
     navigationController.transitionDuration = 0.05
 
-    navigationController.pushViewController(pushedViewController, animated: true)
-    navigationController.view.layoutSubtreeIfNeeded()
+    try await waitForNavigationCompletion(navigationController) {
+        navigationController.pushViewController(pushedViewController, animated: true)
+        navigationController.view.layoutSubtreeIfNeeded()
 
-    #expect(navigationController.topViewController === pushedViewController)
-    #expect(navigationController.visibleViewController === rootViewController)
-
-    try await waitForTopViewControllerToBecomeVisible(navigationController)
+        #expect(navigationController.topViewController === pushedViewController)
+        #expect(navigationController.visibleViewController === rootViewController)
+    }
 
     #expect(navigationController.topViewController === pushedViewController)
     #expect(navigationController.visibleViewController === pushedViewController)
@@ -616,7 +616,7 @@ func embeddedNavigationResolvesScrollConflictAtWindowEventLocation(origin: NSPoi
 }
 
 @MainActor
-@Test func librarySwipeSelectorCanCommitBackNavigationAfterSmallBeganEvent() {
+@Test func librarySwipeSelectorCanCommitBackNavigationAfterSmallBeganEvent() async throws {
     let rootViewController = TestViewController()
     let pushedViewController = TestViewController()
     let navigationController = NavigationStackController(rootViewController: rootViewController)
@@ -627,27 +627,27 @@ func embeddedNavigationResolvesScrollConflictAtWindowEventLocation(origin: NSPoi
     navigationController.maximumSwipeAnimationDuration = 0
     navigationController.pushViewController(pushedViewController, animated: false)
 
-    #expect(navigationController.handleForwardedSwipe(
-        with: makeScrollWheelEvent(deltaX: 1, phase: .began),
-        ignoringHorizontalScrollViews: false
-    ))
-    #expect(navigationController.handleForwardedSwipe(
-        with: makeScrollWheelEvent(deltaX: 220, phase: .changed),
-        ignoringHorizontalScrollViews: false
-    ))
-    #expect(navigationController.handleForwardedSwipe(
-        with: makeScrollWheelEvent(deltaX: 0, momentumPhase: .began),
-        ignoringHorizontalScrollViews: false
-    ))
-
-    RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+    try await waitForNavigationCompletion(navigationController) {
+        #expect(navigationController.handleForwardedSwipe(
+            with: makeScrollWheelEvent(deltaX: 1, phase: .began),
+            ignoringHorizontalScrollViews: false
+        ))
+        #expect(navigationController.handleForwardedSwipe(
+            with: makeScrollWheelEvent(deltaX: 220, phase: .changed),
+            ignoringHorizontalScrollViews: false
+        ))
+        #expect(navigationController.handleForwardedSwipe(
+            with: makeScrollWheelEvent(deltaX: 0, momentumPhase: .began),
+            ignoringHorizontalScrollViews: false
+        ))
+    }
 
     #expect(navigationController.topViewController === rootViewController)
     #expect(navigationController.forwardViewControllers.last === pushedViewController)
 }
 
 @MainActor
-@Test func pendingSwipeLocalMonitorCapturesNestedScrollViewContinuation() {
+@Test func pendingSwipeLocalMonitorCapturesNestedScrollViewContinuation() async throws {
     let rootViewController = TestViewController()
     let scrollRootViewController = HorizontalScrollRootViewController()
     let navigationController = NavigationStackController(rootViewController: rootViewController)
@@ -658,23 +658,24 @@ func embeddedNavigationResolvesScrollConflictAtWindowEventLocation(origin: NSPoi
     navigationController.maximumSwipeAnimationDuration = 0
     navigationController.pushViewController(scrollRootViewController, animated: false)
 
-    #expect(navigationController.handleForwardedSwipe(
-        with: makeScrollWheelEvent(deltaX: 1, phase: .began),
-        ignoringHorizontalScrollViews: false
-    ))
-    #expect(navigationController.isGestureEventMonitorInstalled)
+    try await waitForNavigationCompletion(navigationController) {
+        #expect(navigationController.handleForwardedSwipe(
+            with: makeScrollWheelEvent(deltaX: 1, phase: .began),
+            ignoringHorizontalScrollViews: false
+        ))
+        #expect(navigationController.isGestureEventMonitorInstalled)
 
-    #expect(navigationController.handleLocalGestureMonitorEvent(
-        makeScrollWheelEvent(deltaX: 220, phase: .changed),
-        requiringMatchingWindow: false
-    ))
-    #expect(navigationController.topViewController === scrollRootViewController)
+        #expect(navigationController.handleLocalGestureMonitorEvent(
+            makeScrollWheelEvent(deltaX: 220, phase: .changed),
+            requiringMatchingWindow: false
+        ))
+        #expect(navigationController.topViewController === scrollRootViewController)
 
-    #expect(navigationController.handleLocalGestureMonitorEvent(
-        makeScrollWheelEvent(deltaX: 0, momentumPhase: .began),
-        requiringMatchingWindow: false
-    ))
-    RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        #expect(navigationController.handleLocalGestureMonitorEvent(
+            makeScrollWheelEvent(deltaX: 0, momentumPhase: .began),
+            requiringMatchingWindow: false
+        ))
+    }
 
     #expect(navigationController.topViewController === rootViewController)
     #expect(navigationController.forwardViewControllers.last === scrollRootViewController)
@@ -938,7 +939,7 @@ func pendingForwardedSwipePreservesInitialScrollPolicy(initialPhase: NSEvent.Pha
 }
 
 @MainActor
-@Test func changedPhaseSwipeCanStartAndMomentumCanFinishBackNavigation() {
+@Test func changedPhaseSwipeCanStartAndMomentumCanFinishBackNavigation() async throws {
     let rootViewController = TestViewController()
     let pushedViewController = TestViewController()
     let nextViewController = TestViewController()
@@ -950,9 +951,10 @@ func pendingForwardedSwipePreservesInitialScrollPolicy(initialPhase: NSEvent.Pha
     navigationController.maximumSwipeAnimationDuration = 0
     navigationController.pushViewController(pushedViewController, animated: false)
 
-    navigationController.view.scrollWheel(with: makeScrollWheelEvent(deltaX: 220, phase: .changed))
-    navigationController.view.scrollWheel(with: makeScrollWheelEvent(deltaX: 60, momentumPhase: .began))
-    RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+    try await waitForNavigationCompletion(navigationController) {
+        navigationController.view.scrollWheel(with: makeScrollWheelEvent(deltaX: 220, phase: .changed))
+        navigationController.view.scrollWheel(with: makeScrollWheelEvent(deltaX: 60, momentumPhase: .began))
+    }
 
     #expect(navigationController.topViewController === rootViewController)
     #expect(navigationController.forwardViewControllers.last === pushedViewController)
@@ -1054,18 +1056,44 @@ private final class HorizontalScrollRootViewController: NSViewController {
 
 private final class ReentrantNavigationDelegate: NavigationStackControllerDelegate {
     var onWillShow: ((NavigationStackController) -> Void)?
+    var onDidShow: ((NavigationStackController) -> Void)?
 
     func navigationStackController(_ controller: NavigationStackController, willShow viewController: NSViewController, operation: NavigationStackOperation, animated: Bool) {
         onWillShow?(controller)
     }
+
+    func navigationStackController(_ controller: NavigationStackController, didShow viewController: NSViewController, operation: NavigationStackOperation, animated: Bool) {
+        onDidShow?(controller)
+    }
 }
 
 @MainActor
-private func waitForTopViewControllerToBecomeVisible(_ controller: NavigationStackController) async throws {
-    let deadline = ContinuousClock.now + .seconds(3)
-    while controller.visibleViewController !== controller.topViewController, ContinuousClock.now < deadline {
-        try await Task.sleep(for: .milliseconds(10))
+private func waitForNavigationCompletion(_ controller: NavigationStackController, operation: () -> Void) async throws {
+    let previousDelegate = controller.delegate
+    let delegate = ReentrantNavigationDelegate()
+    let completion = AsyncStream<Void>.makeStream()
+    delegate.onDidShow = { _ in
+        completion.continuation.yield()
+        completion.continuation.finish()
     }
+    controller.delegate = delegate
+    let deadline = Task {
+        do { try await Task.sleep(for: .seconds(3)) } catch { return }
+        completion.continuation.finish()
+    }
+    defer {
+        deadline.cancel()
+        completion.continuation.finish()
+        controller.delegate = previousDelegate
+        withExtendedLifetime(delegate) { }
+    }
+
+    // Register before the operation so zero-duration transitions are also buffered.
+    operation()
+    var iterator = completion.stream.makeAsyncIterator()
+    let completed: Void? = await iterator.next()
+    try Task.checkCancellation()
+    try #require(completed != nil, "Navigation did not report didShow before the deadline")
 }
 
 private func identifiers(_ viewControllers: [NSViewController]) -> [ObjectIdentifier] {
