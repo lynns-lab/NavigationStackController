@@ -7,13 +7,13 @@ Use these commands to validate library changes, build the documentation, and run
 Run the AppKit regression suite:
 
 ```sh
-swift test
+./Tools/test-package.sh 'platform=macOS,arch=arm64'
 ```
 
 Run UIKit tests with an installed Simulator:
 
 ```sh
-./Tools/test-uikit.sh 'platform=iOS Simulator,name=iPhone 17'
+./Tools/test-package.sh 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 The script creates a temporary standalone package context because the example workspace's dependency scheme does not expose the package test action.
