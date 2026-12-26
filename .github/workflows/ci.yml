@@ -51,7 +51,11 @@ jobs:
             | max_by(.version | split(".") | map(tonumber))
             | .identifier // error("No available iOS \($major).x Simulator runtime supports \($device)")')
           echo "Testing with $runtime"
-          simulator_id="$(xcrun simctl create "NavigationStackController CI" "$device_type" "$runtime")"
+          create_simulator=(xcrun simctl create)
+          if [[ -n "${XCODE_RUNNER_SIMULATOR_TEMPLATES:-}" ]]; then
+            create_simulator=(/Applications/XcodeHomeRunner.app/Contents/Helpers/xcode-runner pool create-simulator)
+          fi
+          simulator_id="$("${create_simulator[@]}" "NavigationStackController CI" "$device_type" "$runtime")"
           echo "SIMULATOR_UDID=${simulator_id}" >> "$GITHUB_ENV"
           xcrun simctl boot "$simulator_id"
 
