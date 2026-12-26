@@ -72,6 +72,7 @@ for platform in uikit appkit; do
         -scheme NavigationStackController \
         -configuration Debug \
         -destination "$destination" \
+        ARCHS=arm64 \
         -derivedDataPath "$build_root/$platform" \
         "DOCC_HOSTING_BASE_PATH=$hosting_base_path/$platform" \
         "OTHER_DOCC_FLAGS=--warnings-as-errors --experimental-documentation-coverage \"$repo_root/Documentation/$catalog.docc\"" \
