@@ -40,7 +40,7 @@ jobs:
           swift --version
           xcodebuild -showsdks
 
-      - name: Start the iOS Simulator before building
+      - name: Prepare the iOS Simulator
         timeout-minutes: 2
         run: |
           device_type="com.apple.CoreSimulator.SimDeviceType.iPhone-17"
@@ -57,16 +57,11 @@ jobs:
           fi
           simulator_id="$("${create_simulator[@]}" "NavigationStackController CI" "$device_type" "$runtime")"
           echo "SIMULATOR_UDID=${simulator_id}" >> "$GITHUB_ENV"
-          xcrun simctl boot "$simulator_id"
 
       - name: Run AppKit package tests
         run: |
           ./Tools/test-package.sh 'platform=macOS,arch=arm64' \
             -enableCodeCoverage NO -parallel-testing-enabled NO ARCHS=arm64
-
-      - name: Wait for the iOS Simulator
-        timeout-minutes: 5
-        run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
 
       - name: Run UIKit package and consumer tests
         run: |
