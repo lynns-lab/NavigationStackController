@@ -8,7 +8,7 @@ let package = Package(
         .library(name: "UIKitConsumer", targets: ["UIKitConsumer"]),
     ],
     dependencies: [
-        .package(path: "../.."),
+        .package(name: "NavigationStackController", path: "../.."),
     ],
     targets: [
         .target(
